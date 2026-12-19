@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Балғын су</title>
+<meta name="theme-color" content="#0a6ebd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Балғын су">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style id="boot">html,body{margin:0;height:100%}#boot-screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#0a5ea4,#0a6ebd 45%,#3fb5f0);color:#fff;font:600 17px "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}#boot-screen img{width:96px;height:96px;border-radius:22px;background:#fff;padding:8px;box-sizing:border-box}#boot-screen small{font-weight:400;opacity:.85}</style>
+</head>
+<body>
+<div id="boot-screen"><img src="icon-180.png" alt=""><div>Балғын су</div><small id="boot-msg">Загрузка…</small></div>
+<script>
+(function () {
+  var URL_UI = 'https://script.google.com/macros/s/AKfycbyrzZC32_7hqL3m1JvuANv0iNpfVsdLjFFGn0ga3HbRuocGOXgU8b5g5P9xAQo0gSZSig/exec?ui=1';
+  var started = false;
+  function run(html) {
+    if (started) return; started = true;
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('style').forEach(function (s) { var n = document.createElement('style'); n.textContent = s.textContent; document.head.appendChild(n); });
+    var scripts = []; doc.querySelectorAll('script').forEach(function (s) { scripts.push(s.textContent); s.remove(); });
+    document.body.innerHTML = doc.body.innerHTML;
+    var b = document.getElementById('boot'); if (b) b.remove();
+    scripts.forEach(function (code) { var n = document.createElement('script'); n.textContent = code; document.body.appendChild(n); });
+  }
+  var cached = null; try { cached = localStorage.getItem('bs_ui'); } catch (e) {}
+  var ok = function (h) { return h && h.indexOf('<html') >= 0 && h.indexOf('API_URL') >= 0; };
+  var timer = setTimeout(function () { if (ok(cached)) run(cached); }, 2500);   // медленный интернет — показываем прошлую версию
+  fetch(URL_UI, { redirect: 'follow' }).then(function (r) { return r.text(); }).then(function (h) {
+    clearTimeout(timer);
+    if (!ok(h)) throw new Error('bad');
+    try { localStorage.setItem('bs_ui', h); } catch (e) {}
+    run(h);
+  }).catch(function () {
+    clearTimeout(timer);
+    if (ok(cached)) run(cached); else document.getElementById('boot-msg').textContent = 'Нет связи. Проверьте интернет и откройте снова.';
+  });
+})();
+</script>
+</body>
+</html>
