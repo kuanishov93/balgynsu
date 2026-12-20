@@ -32,16 +32,32 @@
   }
   var cached = null; try { cached = localStorage.getItem('bs_ui'); } catch (e) {}
   var ok = function (h) { return h && h.indexOf('<html') >= 0 && h.indexOf('API_URL') >= 0; };
-  var timer = setTimeout(function () { if (ok(cached)) run(cached); }, 2500);   // медленный интернет — показываем прошлую версию
-  fetch(URL_UI, { redirect: 'follow' }).then(function (r) { return r.text(); }).then(function (h) {
+  var shown = null;
+  function get() { return fetch(URL_UI, { redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (h) { if (!ok(h)) throw new Error('bad'); return h; }); }
+  function busy() { var m = document.getElementById('modalBg'), a = document.activeElement; return (m && m.classList.contains('show')) || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
+  function apply(h) {                                   // пришла новая версия программы — сохраняем и перезапускаем
+    if (h === shown) return;
+    try { localStorage.setItem('bs_ui', h); } catch (e) { return; }
+    if (busy()) { setTimeout(function () { apply(h); }, 5000); return; }
+    location.reload();
+  }
+  var timer = setTimeout(function () { if (ok(cached)) { shown = cached; run(cached); } }, 2500);   // медленный интернет — показываем прошлую версию
+  get().then(function (h) {
     clearTimeout(timer);
-    if (!ok(h)) throw new Error('bad');
+    if (started) return apply(h);                       // уже показали прошлую версию — обновляем
     try { localStorage.setItem('bs_ui', h); } catch (e) {}
-    run(h);
+    shown = h; run(h);
   }).catch(function () {
     clearTimeout(timer);
-    if (ok(cached)) run(cached); else document.getElementById('boot-msg').textContent = 'Нет связи. Проверьте интернет и откройте снова.';
+    if (started) return;
+    if (ok(cached)) { shown = cached; run(cached); } else document.getElementById('boot-msg').textContent = 'Нет связи. Проверьте интернет и откройте снова.';
   });
+  // телефон держит программу открытой в фоне — при возврате в неё и раз в 10 минут проверяем новую версию
+  var last = Date.now();
+  function check() { if (!started || Date.now() - last < 60000) return; last = Date.now(); get().then(apply).catch(function () {}); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  window.addEventListener('pageshow', check);
+  setInterval(function () { if (!document.hidden) check(); }, 600000);
 })();
 </script>
 </body>
